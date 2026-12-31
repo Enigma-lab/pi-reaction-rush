@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pi Reaction Rush</title>
+<meta name="description" content="A fast multilingual reaction-speed game: classic reaction rounds, target rush, and a color-word challenge in 8 languages.">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1026;--card:#1a1f45;--card2:#232a5c;--ink:#f4f6ff;--muted:#aab3e8;--accent:#ffb703;--accent2:#06d6a0;--danger:#ef476f;--blue:#4cc9f0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:radial-gradient(900px 600px at 80% -10%,#2b2f6e 0,transparent 60%),radial-gradient(700px 500px at -10% 110%,#123a4d 0,transparent 55%),var(--bg);color:var(--ink);min-height:100dvh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 28px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px}
+.bolt{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#fb8500);display:grid;place-items:center;font-size:26px;color:#231400;box-shadow:0 8px 24px rgba(255,183,3,.35)}
+h1{font-size:24px;margin:0;letter-spacing:.2px}
+.tagline{color:var(--muted);margin:4px 0 0;font-size:14px}
+.controls{display:flex;gap:8px;align-items:center}
+select,button{font:inherit}
+select{background:var(--card);color:var(--ink);border:1px solid #39408a;border-radius:12px;padding:9px 10px;max-width:132px}
+.iconbtn{background:var(--card);color:var(--ink);border:1px solid #39408a;border-radius:12px;width:42px;height:42px;font-size:19px;cursor:pointer}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid #39408a;border-radius:22px;padding:18px;margin-top:16px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.modes{display:grid;gap:12px;margin-top:14px}
+.mode{text-align:start;background:#141945;border:2px solid #333b85;color:var(--ink);border-radius:18px;padding:16px;cursor:pointer;display:flex;gap:14px;align-items:center;width:100%}
+.mode:hover,.mode:focus-visible{border-color:var(--accent);outline:none}
+.mode .emo{font-size:34px}
+.mode b{font-size:18px;display:block}
+.mode span{color:var(--muted);font-size:14px;line-height:1.45}
+.best{margin-inline-start:auto;text-align:center;color:var(--accent);font-weight:700;min-width:64px}
+.best small{display:block;color:var(--muted);font-weight:400}
+.btn{background:linear-gradient(135deg,var(--accent),#fb8500);color:#231400;border:0;border-radius:14px;padding:13px 20px;font-weight:800;cursor:pointer;font-size:16px}
+.btn.secondary{background:var(--card);color:var(--ink);border:1px solid #39408a}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.hud{display:flex;gap:8px;justify-content:space-between;margin-bottom:12px}
+.stat{flex:1;background:#12163c;border:1px solid #2c3373;border-radius:14px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:19px}
+.stat small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.arena{height:340px;border-radius:22px;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;user-select:none;border:2px solid #333b85;background:#171d4d;transition:background .15s}
+.arena.wait{background:#5c1730;border-color:var(--danger)}
+.arena.go{background:#065f46;border-color:var(--accent2)}
+.arena .big{font-size:44px;font-weight:900;line-height:1.15}
+.arena .sub{color:#dbe2ff;margin-top:8px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{height:96px;border-radius:18px;border:2px solid #333b85;background:#141945;font-size:38px;cursor:pointer;color:var(--ink)}
+.cell.target{background:linear-gradient(135deg,var(--accent),#fb8500);border-color:#ffe29a;transform:scale(1.03)}
+.cell:active{transform:scale(.96)}
+.stroopword{font-size:56px;font-weight:900;text-align:center;padding:34px 8px;letter-spacing:1px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{padding:16px;border-radius:16px;border:2px solid #333b85;background:#141945;color:var(--ink);font-weight:800;font-size:17px;cursor:pointer}
+.feedback{min-height:28px;text-align:center;font-size:18px;font-weight:700;margin-top:12px}
+.progress{height:10px;background:#10143a;border-radius:99px;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--accent2));width:0;transition:width .25s}
+.stars{font-size:42px;text-align:center;letter-spacing:6px}
+.resultgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+footer{color:var(--muted);text-align:center;font-size:12.5px;margin-top:20px;line-height:1.6}
+.hidden{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (max-width:420px){.arena{height:300px}.arena .big{font-size:36px}.stroopword{font-size:44px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="bolt" aria-hidden="true">⚡</div>
+    <div><h1>Pi Reaction Rush</h1><p class="tagline" id="tagline"></p></div>
+  </div>
+  <div class="controls">
+    <label class="hidden" for="lang" id="langLabel"></label>
+    <select id="lang" aria-label="Language"></select>
+    <button class="iconbtn" id="soundBtn" aria-label="Sound">🔊</button>
+  </div>
+</header>
+
+<section id="home" class="card">
+  <h2 id="chooseMode" style="margin:0"></h2>
+  <div class="modes">
+    <button class="mode" data-mode="classic"><span class="emo">🟢</span><span><b id="classicT"></b><span id="classicD"></span></span><span class="best"><span id="bestClassic">–</span><small data-i18n="best"></small></span></button>
+    <button class="mode" data-mode="target"><span class="emo">🎯</span><span><b id="targetT"></b><span id="targetD"></span></span><span class="best"><span id="bestTarget">–</span><small data-i18n="best"></small></span></button>
+    <button class="mode" data-mode="stroop"><span class="emo">🎨</span><span><b id="stroopT"></b><span id="stroopD"></span></span><span class="best"><span id="bestStroop">–</span><small data-i18n="best"></small></span></button>
+  </div>
+  <p id="howText" style="color:var(--muted);line-height:1.6"></p>
+  <div class="row"><button class="btn secondary" id="signinBtn"></button></div>
+  <p id="signinMsg" style="text-align:center;color:var(--muted);min-height:20px"></p>
+</section>
+
+<section id="game" class="card hidden">
+  <div class="hud">
+    <div class="stat"><b id="hudScore">0</b><small data-i18n="score"></small></div>
+    <div class="stat"><b id="hudStreak">0</b><small data-i18n="streak"></small></div>
+    <div class="stat"><b id="hudAcc">100%</b><small data-i18n="accuracy"></small></div>
+    <div class="stat"><b id="hudInfo">–</b><small id="hudInfoLabel"></small></div>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div id="stage"></div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <div class="row">
+    <button class="btn secondary" id="pauseBtn"></button>
+    <button class="btn secondary" id="resetBtn"></button>
+    <button class="btn secondary" id="homeBtn"></button>
+  </div>
+</section>
+
+<section id="results" class="card hidden">
+  <h2 id="resultsT" style="text-align:center;margin:0"></h2>
+  <div class="stars" id="stars"></div>
+  <p id="rating" style="text-align:center;font-size:20px;font-weight:800;margin:6px 0"></p>
+  <div class="resultgrid" id="resultGrid"></div>
+  <div class="row">
+    <button class="btn" id="againBtn"></button>
+    <button class="btn secondary" id="copyBtn"></button>
+    <button class="btn secondary" id="homeBtn2"></button>
+  </div>
+  <p id="copyMsg" style="text-align:center;color:var(--muted);min-height:20px"></p>
+</section>
+
+<footer id="footer"></footer>
+</div>
+
+<script>
+"use strict";
+const I18N={
+en:{dir:"ltr",name:"English",tagline:"How fast are your reflexes?",chooseMode:"Choose your challenge",classic:"Classic Reaction",classicD:"Wait for green, then tap as fast as you can. 5 rounds.",target:"Target Rush",targetD:"Tap the glowing target 20 times. Wrong taps break your streak.",stroop:"Color-Word Challenge",stroopD:"Tap the ink color, not the word you read. 10 rounds.",best:"Best",how:"False starts cost points. Build streaks for bonus points. Your best scores stay on this device only.",signin:"Sign in with Pi",signedIn:"Signed in as @{u}",signinFail:"Pi sign-in is available inside Pi Browser.",score:"Score",streak:"Streak",accuracy:"Accuracy",round:"Round",time:"Time",wait:"Wait for green…",ready:"Get ready…",tapNow:"TAP!",falseStart:"Too soon! False start −50",tapToStart:"Tap to start the round",correct:"Correct!",wrong:"Wrong!",results:"Your results",again:"Play again",copy:"Copy result",copied:"Copied!",home:"Home",pause:"Pause",resume:"Resume",reset:"Reset",paused:"Paused",avgReaction:"Average reaction",bestReaction:"Fastest reaction",hits:"Hits",misses:"Misses",tapTarget:"Tap the glowing target!",chooseInk:"Tap the ink color",rating1:"Warm-up pace",rating2:"Quick reflexes!",rating3:"Lightning fast!",footer:"Pi Reaction Rush is an independent community game, not affiliated with or endorsed by Pi Network. Points have no monetary value.",language:"Language",ms:"ms",finalScore:"Final score"},
+ar:{dir:"rtl",name:"العربية",tagline:"ما سرعة ردود فعلك؟",chooseMode:"اختر التحدي",classic:"رد الفعل الكلاسيكي",classicD:"انتظر اللون الأخضر ثم اضغط بأسرع ما يمكن. 5 جولات.",target:"اندفاع الهدف",targetD:"اضغط الهدف المضيء 20 مرة. الضغط الخاطئ يكسر سلسلتك.",stroop:"تحدي اللون والكلمة",stroopD:"اضغط لون الحبر لا الكلمة التي تقرؤها. 10 جولات.",best:"الأفضل",how:"الانطلاق المبكر يخصم نقاطًا. ابنِ سلسلة متتالية لنقاط إضافية. تبقى أفضل نتائجك على هذا الجهاز فقط.",signin:"تسجيل الدخول بـ Pi",signedIn:"تم تسجيل الدخول باسم @{u}",signinFail:"تسجيل الدخول بـ Pi متاح داخل متصفح Pi.",score:"النقاط",streak:"السلسلة",accuracy:"الدقة",round:"الجولة",time:"الوقت",wait:"انتظر الأخضر…",ready:"استعد…",tapNow:"اضغط!",falseStart:"مبكر جدًا! انطلاق خاطئ −50",tapToStart:"اضغط لبدء الجولة",correct:"صحيح!",wrong:"خطأ!",results:"نتيجتك",again:"العب مجددًا",copy:"انسخ النتيجة",copied:"تم النسخ!",home:"الرئيسية",pause:"إيقاف مؤقت",resume:"استئناف",reset:"إعادة",paused:"متوقف مؤقتًا",avgReaction:"متوسط رد الفعل",bestReaction:"أسرع رد فعل",hits:"إصابات",misses:"أخطاء",tapTarget:"اضغط الهدف المضيء!",chooseInk:"اضغط لون الحبر",rating1:"إيقاع الإحماء",rating2:"ردود فعل سريعة!",rating3:"سرعة البرق!",footer:"Pi Reaction Rush لعبة مجتمع مستقلة، غير تابعة لشبكة Pi ولا معتمدة منها. النقاط بلا قيمة مالية.",language:"اللغة",ms:"مللي ثانية",finalScore:"النتيجة النهائية"},
+fr:{dir:"ltr",name:"Français",tagline:"À quelle vitesse réagissez-vous ?",chooseMode:"Choisissez votre défi",classic:"Réaction classique",classicD:"Attendez le vert, puis touchez le plus vite possible. 5 manches.",target:"Ruée vers la cible",targetD:"Touchez la cible brillante 20 fois. Les erreurs brisent votre série.",stroop:"Défi couleur-mot",stroopD:"Touchez la couleur de l'encre, pas le mot lu. 10 manches.",best:"Record",how:"Les faux départs coûtent des points. Enchaînez les réussites pour des bonus. Vos records restent sur cet appareil.",signin:"Se connecter avec Pi",signedIn:"Connecté en tant que @{u}",signinFail:"La connexion Pi est disponible dans Pi Browser.",score:"Score",streak:"Série",accuracy:"Précision",round:"Manche",time:"Temps",wait:"Attendez le vert…",ready:"Préparez-vous…",tapNow:"TOUCHEZ !",falseStart:"Trop tôt ! Faux départ −50",tapToStart:"Touchez pour commencer",correct:"Correct !",wrong:"Faux !",results:"Vos résultats",again:"Rejouer",copy:"Copier le résultat",copied:"Copié !",home:"Accueil",pause:"Pause",resume:"Reprendre",reset:"Réinitialiser",paused:"En pause",avgReaction:"Réaction moyenne",bestReaction:"Réaction la plus rapide",hits:"Réussites",misses:"Erreurs",tapTarget:"Touchez la cible brillante !",chooseInk:"Touchez la couleur de l'encre",rating1:"Rythme d'échauffement",rating2:"Réflexes rapides !",rating3:"Rapide comme l'éclair !",footer:"Pi Reaction Rush est un jeu communautaire indépendant, non affilié à Pi Network ni approuvé par lui. Les points n'ont aucune valeur monétaire.",language:"Langue",ms:"ms",finalScore:"Score final"},
+es:{dir:"ltr",name:"Español",tagline:"¿Qué tan rápidos son tus reflejos?",chooseMode:"Elige tu desafío",classic:"Reacción clásica",classicD:"Espera el verde y toca lo más rápido que puedas. 5 rondas.",target:"Caza de objetivos",targetD:"Toca el objetivo brillante 20 veces. Los errores rompen tu racha.",stroop:"Desafío color-palabra",stroopD:"Toca el color de la tinta, no la palabra que lees. 10 rondas.",best:"Récord",how:"Las salidas falsas restan puntos. Encadena aciertos para ganar bonos. Tus récords quedan solo en este dispositivo.",signin:"Iniciar sesión con Pi",signedIn:"Sesión iniciada como @{u}",signinFail:"El inicio de sesión con Pi está disponible en Pi Browser.",score:"Puntos",streak:"Racha",accuracy:"Precisión",round:"Ronda",time:"Tiempo",wait:"Espera el verde…",ready:"Prepárate…",tapNow:"¡TOCA!",falseStart:"¡Demasiado pronto! Salida falsa −50",tapToStart:"Toca para empezar la ronda",correct:"¡Correcto!",wrong:"¡Incorrecto!",results:"Tus resultados",again:"Jugar otra vez",copy:"Copiar resultado",copied:"¡Copiado!",home:"Inicio",pause:"Pausa",resume:"Continuar",reset:"Reiniciar",paused:"En pausa",avgReaction:"Reacción media",bestReaction:"Reacción más rápida",hits:"Aciertos",misses:"Fallos",tapTarget:"¡Toca el objetivo brillante!",chooseInk:"Toca el color de la tinta",rating1:"Ritmo de calentamiento",rating2:"¡Reflejos rápidos!",rating3:"¡Velocidad del rayo!",footer:"Pi Reaction Rush es un juego comunitario independiente, no afiliado ni respaldado por Pi Network. Los puntos no tienen valor monetario.",language:"Idioma",ms:"ms",finalScore:"Puntuación final"},
+tr:{dir:"ltr",name:"Türkçe",tagline:"Reflekslerin ne kadar hızlı?",chooseMode:"Meydan okumanı seç",classic:"Klasik Tepki",classicD:"Yeşili bekle, sonra olabildiğince hızlı dokun. 5 tur.",target:"Hedef Avı",targetD:"Parlayan hedefe 20 kez dokun. Yanlış dokunuşlar serini bozar.",stroop:"Renk-Kelime Meydan Okuması",stroopD:"Okuduğun kelimeye değil mürekkep rengine dokun. 10 tur.",best:"En iyi",how:"Erken başlangıç puan kaybettirir. Bonus için seri yap. Rekorların yalnızca bu cihazda kalır.",signin:"Pi ile giriş yap",signedIn:"@{u} olarak giriş yapıldı",signinFail:"Pi girişi Pi Browser içinde kullanılabilir.",score:"Puan",streak:"Seri",accuracy:"Doğruluk",round:"Tur",time:"Süre",wait:"Yeşili bekle…",ready:"Hazır ol…",tapNow:"DOKUN!",falseStart:"Çok erken! Hatalı başlangıç −50",tapToStart:"Turu başlatmak için dokun",correct:"Doğru!",wrong:"Yanlış!",results:"Sonuçların",again:"Tekrar oyna",copy:"Sonucu kopyala",copied:"Kopyalandı!",home:"Ana sayfa",pause:"Duraklat",resume:"Devam et",reset:"Sıfırla",paused:"Duraklatıldı",avgReaction:"Ortalama tepki",bestReaction:"En hızlı tepki",hits:"İsabet",misses:"Kaçırma",tapTarget:"Parlayan hedefe dokun!",chooseInk:"Mürekkep rengine dokun",rating1:"Isınma temposu",rating2:"Hızlı refleksler!",rating3:"Şimşek hızında!",footer:"Pi Reaction Rush bağımsız bir topluluk oyunudur, Pi Network ile bağlantılı değildir ve onaylanmamıştır. Puanların parasal değeri yoktur.",language:"Dil",ms:"ms",finalScore:"Final puanı"},
+ur:{dir:"rtl",name:"اردو",tagline:"آپ کے ردِ عمل کتنے تیز ہیں؟",chooseMode:"اپنا چیلنج منتخب کریں",classic:"کلاسیکی ردِ عمل",classicD:"سبز رنگ کا انتظار کریں، پھر جتنی تیزی سے ہو سکے دبائیں۔ 5 راؤنڈ۔",target:"ہدف کی دوڑ",targetD:"چمکتے ہدف کو 20 بار دبائیں۔ غلط دباؤ آپ کا سلسلہ توڑ دیتا ہے۔",stroop:"رنگ اور لفظ کا چیلنج",stroopD:"پڑھے گئے لفظ کے بجائے سیاہی کے رنگ کو دبائیں۔ 10 راؤنڈ۔",best:"بہترین",how:"جلدی آغاز سے پوائنٹس کم ہوتے ہیں۔ بونس کے لیے سلسلہ بنائیں۔ آپ کے بہترین اسکور صرف اسی ڈیوائس پر رہتے ہیں۔",signin:"Pi سے سائن ان کریں",signedIn:"@{u} کے طور پر سائن ان ہو گیا",signinFail:"Pi سائن ان Pi Browser میں دستیاب ہے۔",score:"اسکور",streak:"سلسلہ",accuracy:"درستگی",round:"راؤنڈ",time:"وقت",wait:"سبز کا انتظار کریں…",ready:"تیار ہو جائیں…",tapNow:"دبائیں!",falseStart:"بہت جلدی! غلط آغاز −50",tapToStart:"راؤنڈ شروع کرنے کے لیے دبائیں",correct:"درست!",wrong:"غلط!",results:"آپ کے نتائج",again:"دوبارہ کھیلیں",copy:"نتیجہ کاپی کریں",copied:"کاپی ہو گیا!",home:"ہوم",pause:"روکیں",resume:"جاری رکھیں",reset:"دوبارہ شروع",paused:"روکا ہوا",avgReaction:"اوسط ردِ عمل",bestReaction:"تیز ترین ردِ عمل",hits:"کامیابیاں",misses:"غلطیاں",tapTarget:"چمکتے ہدف کو دبائیں!",chooseInk:"سیاہی کے رنگ کو دبائیں",rating1:"وارم اپ رفتار",rating2:"تیز ردِ عمل!",rating3:"بجلی جیسی رفتار!",footer:"Pi Reaction Rush ایک آزاد کمیونٹی گیم ہے، Pi Network سے وابستہ یا منظور شدہ نہیں۔ پوائنٹس کی کوئی مالی قدر نہیں۔",language:"زبان",ms:"ملی سیکنڈ",finalScore:"حتمی اسکور"},
+hi:{dir:"ltr",name:"हिन्दी",tagline:"आपकी प्रतिक्रिया कितनी तेज़ है?",chooseMode:"अपनी चुनौती चुनें",classic:"क्लासिक रिएक्शन",classicD:"हरे रंग का इंतज़ार करें, फिर जितनी तेज़ी से हो सके टैप करें। 5 राउंड।",target:"टारगेट रश",targetD:"चमकते लक्ष्य को 20 बार टैप करें। गलत टैप आपकी लड़ी तोड़ता है।",stroop:"रंग-शब्द चुनौती",stroopD:"पढ़े गए शब्द को नहीं, स्याही के रंग को टैप करें। 10 राउंड।",best:"सर्वश्रेष्ठ",how:"जल्दी शुरुआत पर अंक कटते हैं। बोनस के लिए लड़ी बनाएं। आपके सर्वश्रेष्ठ स्कोर केवल इस डिवाइस पर रहते हैं।",signin:"Pi से साइन इन करें",signedIn:"@{u} के रूप में साइन इन हुआ",signinFail:"Pi साइन इन Pi Browser में उपलब्ध है।",score:"स्कोर",streak:"लड़ी",accuracy:"सटीकता",round:"राउंड",time:"समय",wait:"हरे का इंतज़ार करें…",ready:"तैयार हो जाइए…",tapNow:"टैप करें!",falseStart:"बहुत जल्दी! गलत शुरुआत −50",tapToStart:"राउंड शुरू करने के लिए टैप करें",correct:"सही!",wrong:"गलत!",results:"आपके परिणाम",again:"फिर खेलें",copy:"परिणाम कॉपी करें",copied:"कॉपी हो गया!",home:"होम",pause:"रोकें",resume:"जारी रखें",reset:"रीसेट",paused:"रुका हुआ",avgReaction:"औसत प्रतिक्रिया",bestReaction:"सबसे तेज़ प्रतिक्रिया",hits:"सफलताएं",misses:"गलतियां",tapTarget:"चमकते लक्ष्य को टैप करें!",chooseInk:"स्याही के रंग को टैप करें",rating1:"वार्म-अप गति",rating2:"तेज़ प्रतिक्रिया!",rating3:"बिजली जैसी गति!",footer:"Pi Reaction Rush एक स्वतंत्र समुदाय खेल है, Pi Network से संबद्ध या अनुमोदित नहीं है। अंकों का कोई मौद्रिक मूल्य नहीं है।",language:"भाषा",ms:"मिलीसेकंड",finalScore:"अंतिम स्कोर"},
+id:{dir:"ltr",name:"Bahasa Indonesia",tagline:"Seberapa cepat refleksmu?",chooseMode:"Pilih tantanganmu",classic:"Reaksi Klasik",classicD:"Tunggu warna hijau, lalu ketuk secepat mungkin. 5 ronde.",target:"Perburuan Target",targetD:"Ketuk target bercahaya 20 kali. Ketukan salah memutus rentetanmu.",stroop:"Tantangan Warna-Kata",stroopD:"Ketuk warna tinta, bukan kata yang kamu baca. 10 ronde.",best:"Terbaik",how:"Start palsu mengurangi poin. Buat rentetan untuk bonus. Skor terbaikmu hanya tersimpan di perangkat ini.",signin:"Masuk dengan Pi",signedIn:"Masuk sebagai @{u}",signinFail:"Masuk dengan Pi tersedia di Pi Browser.",score:"Skor",streak:"Rentetan",accuracy:"Akurasi",round:"Ronde",time:"Waktu",wait:"Tunggu hijau…",ready:"Bersiap…",tapNow:"KETUK!",falseStart:"Terlalu cepat! Start palsu −50",tapToStart:"Ketuk untuk memulai ronde",correct:"Benar!",wrong:"Salah!",results:"Hasilmu",again:"Main lagi",copy:"Salin hasil",copied:"Tersalin!",home:"Beranda",pause:"Jeda",resume:"Lanjut",reset:"Atur ulang",paused:"Dijeda",avgReaction:"Reaksi rata-rata",bestReaction:"Reaksi tercepat",hits:"Kena",misses:"Meleset",tapTarget:"Ketuk target bercahaya!",chooseInk:"Ketuk warna tinta",rating1:"Kecepatan pemanasan",rating2:"Refleks cepat!",rating3:"Secepat kilat!",footer:"Pi Reaction Rush adalah permainan komunitas independen, tidak berafiliasi atau didukung oleh Pi Network. Poin tidak memiliki nilai uang.",language:"Bahasa",ms:"ms",finalScore:"Skor akhir"}
+};
+const COLORS=[
+ {id:"red",hex:"#ef476f",names:{en:"RED",ar:"أحمر",fr:"ROUGE",es:"ROJO",tr:"KIRMIZI",ur:"سرخ",hi:"लाल",id:"MERAH"}},
+ {id:"blue",hex:"#4cc9f0",names:{en:"BLUE",ar:"أزرق",fr:"BLEU",es:"AZUL",tr:"MAVİ",ur:"نیلا",hi:"नीला",id:"BIRU"}},
+ {id:"green",hex:"#06d6a0",names:{en:"GREEN",ar:"أخضر",fr:"VERT",es:"VERDE",tr:"YEŞİL",ur:"سبز",hi:"हरा",id:"HIJAU"}},
+ {id:"yellow",hex:"#ffb703",names:{en:"YELLOW",ar:"أصفر",fr:"JAUNE",es:"AMARILLO",tr:"SARI",ur:"پیلا",hi:"पीला",id:"KUNING"}}
+];
+let lang=localStorage.getItem("prr-lang")||"en"; if(!I18N[lang])lang="en";
+let sound=localStorage.getItem("prr-sound")!=="off";
+let mode=null,score=0,streak=0,bestStreak=0,hits=0,misses=0,round=0,total=0,paused=false,timers=[],reactions=[],startTs=0,state="idle",targetIdx=-1,stroopAnswer=null,stroopStart=0,gameStart=0;
+const $=id=>document.getElementById(id);
+const t=()=>I18N[lang];
+function beep(f,d=0.09,type="sine",g=0.12){if(!sound)return;try{const C=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());const o=C.createOscillator(),v=C.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,C.currentTime);v.gain.exponentialRampToValueAtTime(.001,C.currentTime+d);o.connect(v).connect(C.destination);o.start();o.stop(C.currentTime+d);}catch(e){}}
+function later(fn,ms){const id=setTimeout(fn,ms);timers.push(id);return id}
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+function bestKey(m){return "prr-best-"+m}
+function show(id){["home","game","results"].forEach(s=>$(s).classList.toggle("hidden",s!==id))}
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=t().dir;
+ $("tagline").textContent=t().tagline;$("chooseMode").textContent=t().chooseMode;
+ $("classicT").textContent=t().classic;$("classicD").textContent=t().classicD;
+ $("targetT").textContent=t().target;$("targetD").textContent=t().targetD;
+ $("stroopT").textContent=t().stroop;$("stroopD").textContent=t().stroopD;
+ $("howText").textContent=t().how;$("signinBtn").textContent=t().signin;
+ $("footer").textContent=t().footer;$("langLabel").textContent=t().language;$("lang").setAttribute("aria-label",t().language);
+ document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t()[e.dataset.i18n]);
+ $("pauseBtn").textContent=paused?t().resume:t().pause;$("resetBtn").textContent=t().reset;
+ $("homeBtn").textContent=t().home;$("homeBtn2").textContent=t().home;
+ $("resultsT").textContent=t().results;$("againBtn").textContent=t().again;$("copyBtn").textContent=t().copy;
+ $("soundBtn").textContent=sound?"🔊":"🔇";
+ ["Classic","Target","Stroop"].forEach(k=>{const v=localStorage.getItem(bestKey(k.toLowerCase()));$("best"+k).textContent=v||"–";});
+ updateHud();
+}
+function updateHud(){
+ $("hudScore").textContent=score;$("hudStreak").textContent=streak;
+ const tot=hits+misses;$("hudAcc").textContent=(tot?Math.round(hits/tot*100):100)+"%";
+ if(mode==="classic"||mode==="stroop"){$("hudInfo").textContent=Math.min(round+1,total)+"/"+total;$("hudInfoLabel").textContent=t().round;}
+ else if(mode==="target"){$("hudInfo").textContent=hits+"/20";$("hudInfoLabel").textContent=t().hits;}
+ $("bar").style.width=(total?Math.min(100,(mode==="target"?hits:round)/total*100):0)+"%";
+}
+function feedback(msg,color){const f=$("feedback");f.textContent=msg;f.style.color=color||"var(--ink)";}
+function startMode(m){
+ mode=m;score=0;streak=0;bestStreak=0;hits=0;misses=0;round=0;reactions=[];paused=false;gameStart=performance.now();
+ total=m==="classic"?5:m==="target"?20:10;show("game");feedback("");applyLang();
+ if(m==="classic")classicIdle();else if(m==="target")targetRound();else stroopRound();
+}
+function classicIdle(){
+ state="idle";$("stage").innerHTML='<div class="arena" id="arena" role="button" tabindex="0" aria-label="'+t().tapToStart+'"><div><div class="big">⚡</div><div class="sub">'+t().tapToStart+'</div></div></div>';
+ $("arena").onclick=classicTap;$("arena").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();classicTap();}};
+ updateHud();
+}
+function classicTap(){
+ if(paused)return;const a=$("arena");if(!a)return;
+ if(state==="idle"){state="waiting";a.className="arena wait";a.innerHTML='<div><div class="big">🔴</div><div class="sub">'+t().wait+'</div></div>';feedback(t().ready);
+   later(()=>{if(paused)return;state="go";startTs=performance.now();a.className="arena go";a.innerHTML='<div><div class="big">'+t().tapNow+'</div></div>';beep(880,.12,"square",.08);},1200+Math.random()*2300);}
+ else if(state==="waiting"){clearTimers();state="idle";misses++;streak=0;score=Math.max(0,score-50);beep(160,.2,"sawtooth",.1);feedback(t().falseStart,"var(--danger)");classicIdle();}
+ else if(state==="go"){const ms=Math.round(performance.now()-startTs);reactions.push(ms);hits++;streak++;bestStreak=Math.max(bestStreak,streak);
+   const pts=Math.max(50,600-ms)+Math.min(100,(streak-1)*25);score+=pts;round++;beep(660,.1);feedback(ms+" "+t().ms+"  +"+pts,"var(--accent2)");state="idle";
+   if(round>=total)later(finish,650);else later(classicIdle,650);}
+ updateHud();
+}
+function targetRound(){
+ state="target";feedback(t().tapTarget);
+ let html='<div class="grid">';targetIdx=Math.floor(Math.random()*9);
+ for(let i=0;i<9;i++)html+='<button class="cell'+(i===targetIdx?" target":"")+'" data-i="'+i+'" aria-label="target '+(i+1)+'">'+(i===targetIdx?"⭐":"○")+'</button>';
+ $("stage").innerHTML=html+"</div>";
+ document.querySelectorAll(".cell").forEach(c=>c.onclick=()=>{
+   if(paused)return;const i=+c.dataset.i;
+   if(i===targetIdx){hits++;streak++;bestStreak=Math.max(bestStreak,streak);const pts=100+Math.min(100,(streak-1)*20);score+=pts;beep(700+streak*30,.08);feedback(t().correct+" +"+pts,"var(--accent2)");
+     if(hits>=20){updateHud();later(finish,400);return;}targetRound();}
+   else{misses++;streak=0;score=Math.max(0,score-30);beep(180,.15,"sawtooth",.09);feedback(t().wrong+" −30","var(--danger)");}
+   updateHud();});
+ updateHud();
+}
+function stroopRound(){
+ state="stroop";feedback(t().chooseInk);
+ const word=COLORS[Math.floor(Math.random()*4)];let ink;do{ink=COLORS[Math.floor(Math.random()*4)];}while(ink.id===word.id);
+ stroopAnswer=ink.id;stroopStart=performance.now();
+ let html='<div class="stroopword" style="color:'+ink.hex+'">'+word.names[lang]+'</div><div class="choices">';
+ [...COLORS].sort(()=>Math.random()-.5).forEach(c=>{html+='<button class="choice" data-id="'+c.id+'"><span style="color:'+c.hex+'">●</span> '+c.names[lang]+'</button>';});
+ $("stage").innerHTML=html+"</div>";
+ document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{
+   if(paused)return;const ms=Math.round(performance.now()-stroopStart);
+   if(b.dataset.id===stroopAnswer){hits++;streak++;bestStreak=Math.max(bestStreak,streak);reactions.push(ms);const pts=Math.max(50,350-Math.round(ms/4))+Math.min(80,(streak-1)*20);score+=pts;beep(760,.09);feedback(t().correct+" +"+pts,"var(--accent2)");}
+   else{misses++;streak=0;score=Math.max(0,score-40);beep(180,.15,"sawtooth",.09);feedback(t().wrong+" −40","var(--danger)");}
+   round++;updateHud();if(round>=total)later(finish,550);else later(stroopRound,550);});
+ updateHud();
+}
+function finish(){
+ clearTimers();state="done";show("results");
+ const prev=+localStorage.getItem(bestKey(mode))||0;if(score>prev)localStorage.setItem(bestKey(mode),score);
+ const avg=reactions.length?Math.round(reactions.reduce((a,b)=>a+b,0)/reactions.length):null;
+ const fast=reactions.length?Math.min(...reactions):null;
+ const acc=(hits+misses)?Math.round(hits/(hits+misses)*100):100;
+ const stars=score>=1800?3:score>=1000?2:1;
+ $("stars").textContent="★".repeat(stars)+"☆".repeat(3-stars);$("stars").style.color="var(--accent)";
+ $("rating").textContent=t()["rating"+stars];
+ const cells=[[t().finalScore,score],[t().accuracy,acc+"%"],[t().hits,hits],[t().misses,misses],[t().streak,bestStreak]];
+ if(avg!==null)cells.push([t().avgReaction,avg+" "+t().ms]);
+ if(fast!==null)cells.push([t().bestReaction,fast+" "+t().ms]);
+ $("resultGrid").innerHTML=cells.map(c=>'<div class="stat"><b>'+c[1]+'</b><small>'+c[0]+'</small></div>').join("");
+ window._shareText="⚡ Pi Reaction Rush — "+t()[mode]+": "+score+" • "+t().accuracy+" "+acc+"%"+(avg!==null?" • "+avg+" "+t().ms:"");
+ beep(880,.15);later(()=>beep(1174,.2),160);applyLang();
+}
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{beep(520,.07);startMode(b.dataset.mode);});
+$("againBtn").onclick=()=>startMode(mode);
+$("homeBtn").onclick=$("homeBtn2").onclick=()=>{clearTimers();mode=null;show("home");applyLang();};
+$("resetBtn").onclick=()=>{if(mode)startMode(mode);};
+$("pauseBtn").onclick=()=>{paused=!paused;if(paused){clearTimers();feedback(t().paused);}else{feedback("");if(mode==="classic"&&state!=="done")classicIdle();}applyLang();};
+$("copyBtn").onclick=async()=>{try{if(navigator.share){await navigator.share({text:window._shareText});}else{await navigator.clipboard.writeText(window._shareText);$("copyMsg").textContent=t().copied;}}catch(e){try{await navigator.clipboard.writeText(window._shareText);$("copyMsg").textContent=t().copied;}catch(_){}}};
+$("soundBtn").onclick=()=>{sound=!sound;localStorage.setItem("prr-sound",sound?"on":"off");applyLang();if(sound)beep(660,.08);};
+const langSel=$("lang");
+Object.keys(I18N).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=I18N[k].name;langSel.appendChild(o);});
+langSel.value=lang;
+langSel.onchange=()=>{lang=langSel.value;localStorage.setItem("prr-lang",lang);applyLang();if(mode&&state!=="done")startMode(mode);};
+function onIncompletePaymentFound(p){/* No payments in this game. */}
+$("signinBtn").onclick=async()=>{
+ try{
+   if(!window.Pi)throw new Error("no pi");
+   Pi.init({version:"2.0",sandbox:false});
+   const auth=await Pi.authenticate(["username"],onIncompletePaymentFound);
+   $("signinMsg").textContent=t().signedIn.replace("{u}",auth.user.username);
+ }catch(e){$("signinMsg").textContent=t().signinFail;}
+};
+applyLang();
+</script>
+</body>
+</html>
