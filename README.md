@@ -1,4 +1,4 @@
-# Pi Reaction Rush
+# Reaction Rush
 
 A fast, multilingual reaction-speed game for Pi Browser. Independent community game, not affiliated with or endorsed by Pi Network.
 
